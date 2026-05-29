@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bisalina Interactive Multi-Screen TV Menu</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Force standard 16:9 aspect ratio container to scale to screen size */
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #040608;
+            color: #ffffff;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            overflow: hidden;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 1080p viewport scaling container */
+        #tv-canvas {
+            width: 1920px;
+            height: 1080px;
+            background-color: #07090d;
+            background-image: radial-gradient(circle at 50% 10%, #101c15 0%, #06080c 80%);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 40px 45px 30px 45px;
+            box-sizing: border-box;
+            position: relative;
+            transform-origin: center center;
+            flex-shrink: 0;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Category Card Neon Polish */
+        .category-card {
+            background: rgba(10, 15, 22, 0.85);
+            border: 1px solid rgba(0, 230, 118, 0.12);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(4px);
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .category-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, #00E676, #00B0FF);
+            opacity: 0.6;
+        }
+
+        /* Glow effects */
+        .glow-green {
+            text-shadow: 0 0 10px rgba(0, 230, 118, 0.5);
+        }
+        .glow-gold {
+            text-shadow: 0 0 10px rgba(255, 179, 0, 0.5);
+        }
+
+        /* Custom Dots */
+        .item-dots {
+            flex-grow: 1;
+            border-bottom: 2px dotted rgba(56, 69, 86, 0.4);
+            margin: 0 10px;
+            position: relative;
+            top: -4px;
+        }
+
+        /* Color-coded tags for strains */
+        .tag-sativa {
+            background-color: rgba(239, 68, 68, 0.12);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+        }
+        .tag-indica {
+            background-color: rgba(139, 92, 246, 0.12);
+            color: #c084fc;
+            border: 1px solid rgba(139, 92, 246, 0.25);
+        }
+        .tag-hybrid {
+            background-color: rgba(234, 179, 8, 0.12);
+            color: #facc15;
+            border: 1px solid rgba(234, 179, 8, 0.25);
+        }
+        .tag-cbd {
+            background-color: rgba(14, 165, 233, 0.12);
+            color: #38bdf8;
+            border: 1px solid rgba(14, 165, 233, 0.25);
+        }
+
+        /* Scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090d16;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #252d3c;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #384556;
+        }
+
+        /* Marquee speed helper */
+        .marquee-container {
+            overflow: hidden;
+            white-space: nowrap;
+            display: flex;
+            width: 100%;
+        }
+        .marquee-content {
+            display: inline-block;
+            animation: marquee 35s linear infinite;
+        }
+        @keyframes marquee {
+            0% { transform: translateX(0%); }
+            100% { transform: translateX(-50%); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- MAIN TV FRAME CONTAINER (Fixed 1920x1080 Aspect Ratio scaled via JS) -->
+    <div id="tv-canvas">
+        
+        <!-- Controls & Toggle Drawer (Top Right) -->
+        <div class="absolute top-4 right-4 z-50 flex items-center gap-2">
+            <!-- Active TV Screen quick filter dropdown directly on TV display -->
+            <div class="bg-slate-900/95 border border-slate-700 px-3 py-1.5 rounded-full flex items-center gap-2 text-xs font-bold shadow-lg">
+                <span class="text-[#00E676] font-mono">📺 SCREEN:</span>
+                <select id="screen-selector" onchange="changeScreenMode(this.value)" class="bg-transparent text-white font-bold outline-none cursor-pointer">
+                    <option value="all" class="bg-slate-950">1: All-In-One Deals</option>
+                    <option value="flower" class="bg-slate-950">2: Flower & Pre-rolls Only</option>
+                    <option value="concentrates" class="bg-slate-950">3: Concentrates & Tinctures</option>
+                </select>
+            </div>
+
+            <button onclick="toggleCart()" class="p-2 bg-slate-900/90 hover:bg-slate-800 text-white rounded-full border border-slate-700 transition-all flex items-center gap-2 text-xs font-bold cursor-pointer relative shadow-lg">
+                <i data-lucide="shopping-bag" class="w-4 h-4 text-[#00E676]"></i>
+                <span>Order Builder</span>
+                <span id="cart-count-badge" class="bg-red-500 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center font-black">0</span>
+            </button>
+            <button onclick="toggleSettings()" class="p-2 bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-white rounded-full border border-slate-700 transition-all flex items-center gap-1.5 text-xs font-bold cursor-pointer shadow-lg">
+                <i data-lucide="sliders" class="w-4 h-4 text-[#00B0FF]"></i>
+                <span>Budtender Panel [C]</span>
+            </button>
+        </div>
+
+        <!-- HEADER AREA -->
+        <header class="flex justify-between items-center border-b-2 border-[#00E676] pb-4 shadow-[0_4px_25px_rgba(0,230,118,0.12)]">
+            <div class="flex items-center gap-4">
+                <div class="bg-[#00E676] text-black font-black text-xs px-2.5 py-1 rounded tracking-widest font-mono">LIVE DISPLAY SYSTEM</div>
+                <div class="logo-placeholder text-4xl font-extrabold tracking-widest text-white flex items-center gap-2">
+                    <span class="text-[#00E676]">🌿</span> BISA LINA
+                </div>
+            </div>
+            
+            <div class="flex flex-col items-center">
+                <div id="tv-header-title" class="menu-title text-4xl font-light text-[#00E676] uppercase tracking-[6px] text-center glow-green">
+                    Joliet Best Sellers Menu
+                </div>
+                <div class="mt-1.5 text-xs text-slate-400 flex items-center gap-2 font-mono bg-slate-950/80 px-4 py-1 rounded-full border border-slate-850">
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#00E676] animate-pulse"></span>
+                    <span id="filter-display-badge">FILTERED BY: <strong>IN-STOCK & MOST POPULAR</strong></span>
+                </div>
+            </div>
+
+            <!-- Live Date & Clock -->
+            <div class="flex items-center gap-3">
+                <div class="text-right font-mono text-xs text-slate-400 leading-tight">
+                    <div id="live-date">FRIDAY, MAY 29</div>
+                    <div class="text-xs text-[#00B0FF] font-bold">STATION #1 (JOLIET)</div>
+                </div>
+                <div class="time-badge text-2xl font-bold bg-[#11151d] text-white border border-[#212833] px-4 py-1.5 rounded-xl flex items-center font-mono gap-1">
+                    <span id="live-time">12:24</span>
+                    <span class="text-xs font-normal text-[#00E676] uppercase ml-1 animate-pulse">AM</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN WINDOW VIEWPORT GRID (Leaves space for Cart on the right if open) -->
+        <div class="flex gap-6 my-5 flex-grow overflow-hidden">
+            
+            <!-- Dynamic Category Columns (Shrinks or shifts if checkout sidebar is active) -->
+            <div id="menu-columns" class="grid grid-cols-3 gap-6 flex-grow transition-all duration-300">
+                <!-- Columns loaded dynamically -->
+            </div>
+
+            <!-- CHECKOUT CART / LIVE ORDER BUILDER SIDEBAR (Fitted into 16:9 Screen beautifully) -->
+            <div id="cart-sidebar" class="w-[440px] bg-slate-950/95 border border-[#00E676]/20 rounded-2xl flex flex-col p-5 shadow-2xl transition-all duration-300 shrink-0 relative overflow-hidden hidden">
+                <div class="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-[#00E676] to-[#00B0FF]"></div>
+                
+                <!-- Cart Header -->
+                <div class="flex justify-between items-center pb-3 border-b border-slate-800">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="shopping-cart" class="w-5 h-5 text-[#00E676]"></i>
+                        <h3 class="font-bold text-white text-lg">Live Order Summary</h3>
+                    </div>
+                    <button onclick="clearCart()" class="text-[10px] font-mono font-bold tracking-wider text-rose-400 hover:text-rose-300 uppercase bg-rose-950/30 px-2 py-1 rounded border border-rose-900/30">
+                        Clear All
+                    </button>
+                </div>
+
+                <!-- Empty Cart State -->
+                <div id="empty-cart-view" class="flex-grow flex flex-col items-center justify-center text-center p-6 space-y-3">
+                    <div class="p-4 bg-slate-900 rounded-full text-slate-600 animate-pulse">
+                        <i data-lucide="shopping-bag" class="w-10 h-10"></i>
+                    </div>
+                    <p class="text-slate-400 text-sm font-semibold">Order Builder is Empty</p>
+                    <p class="text-[11px] text-slate-500 max-w-[250px]">Click any item directly on the menu display columns to construct a ticket and calculate complete IL taxes.</p>
+                </div>
+
+                <!-- Cart Items List (Scrollable) -->
+                <div id="cart-items-list" class="flex-grow overflow-y-auto space-y-2.5 my-3 pr-1 hidden">
+                    <!-- Dynamic Cart Rows -->
+                </div>
+
+                <!-- Tax Calculation Breakdown & Summary -->
+                <div id="cart-summary-calculations" class="bg-slate-900/60 p-4 rounded-xl border border-slate-800 space-y-2.5 text-xs font-mono hidden">
+                    <div class="flex justify-between text-slate-400">
+                        <span>Pre-Tax Subtotal:</span>
+                        <span id="summary-subtotal" class="font-bold text-slate-200">$0.00</span>
+                    </div>
+                    
+                    <div class="space-y-1 pt-1.5 border-t border-slate-800/60">
+                        <div class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Estimated Illinois Taxes</div>
+                        
+                        <div class="flex justify-between text-slate-400 pl-2">
+                            <span>IL Excise Tax (10%-25%):</span>
+                            <span id="summary-tax-excise" class="text-slate-300">$0.00</span>
+                        </div>
+                        <div class="flex justify-between text-slate-400 pl-2">
+                            <span>IL State Sales Tax (6.25%):</span>
+                            <span id="summary-tax-sales" class="text-slate-300">$0.00</span>
+                        </div>
+                        <div class="flex justify-between text-slate-400 pl-2">
+                            <span>Joliet Local Cannabis Tax (up to 5.75%):</span>
+                            <span id="summary-tax-local" class="text-slate-300">$0.00</span>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between text-sm font-bold text-white pt-2 border-t border-slate-800">
+                        <span class="text-[#00E676] font-sans">ESTIMATED OUT-OF-DOOR:</span>
+                        <span id="summary-grand-total" class="text-[#00E676] text-base glow-green">$0.00</span>
+                    </div>
+
+                    <!-- Close/Finish Option inside terminal -->
+                    <div class="pt-2">
+                        <button onclick="toggleCart()" class="w-full py-2 bg-[#00E676] text-black font-extrabold text-xs rounded-lg uppercase tracking-wider text-center hover:bg-[#00c564] transition-colors cursor-pointer flex items-center justify-center gap-1">
+                            <i data-lucide="check" class="w-4 h-4"></i> Complete Order / Close Window
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ROTATING ADS & FEATURED CALLOUT BAR -->
+        <div class="grid grid-cols-4 gap-6 mb-4 shrink-0">
+            <div class="col-span-1 bg-[#15231c]/50 border border-[#00E676]/20 rounded-xl p-3 flex items-center gap-3">
+                <div class="bg-[#00E676] p-2 rounded-lg text-black">
+                    <i data-lucide="percent" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <div class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Ozone Popcorn Special</div>
+                    <div class="text-xs font-bold text-white">50% Off Ozone Ounces!</div>
+                </div>
+            </div>
+            <div class="col-span-1 bg-[#1a222f]/50 border border-[#00B0FF]/20 rounded-xl p-3 flex items-center gap-3">
+                <div class="bg-[#00B0FF] p-2 rounded-lg text-black">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <div class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Summertime Chi Sale</div>
+                    <div class="text-xs font-bold text-white">Up to 60% Off Select Drops</div>
+                </div>
+            </div>
+            <div class="col-span-2 bg-[#251d11]/50 border border-[#ffb300]/20 rounded-xl p-3 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="bg-[#ffb300] p-2 rounded-lg text-black">
+                        <i data-lucide="gift" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Cresco Concentrate Special</div>
+                        <div class="text-xs font-bold text-white">Save 40% on select premium Cresco Vapes & Wax!</div>
+                    </div>
+                </div>
+                <div class="text-xs bg-[#ffb300]/20 text-[#ffb300] border border-[#ffb300]/30 px-2 py-0.5 rounded font-bold uppercase">
+                    40% Off Live
+                </div>
+            </div>
+        </div>
+
+        <!-- PROMOTIONAL FOOTER TICKER -->
+        <footer class="bg-gradient-to-r from-[#00E676] to-[#00B0FF] text-black px-5 py-3 rounded-xl flex justify-between items-center font-bold text-lg shadow-[0_0_25px_rgba(0,230,118,0.2)] z-10 shrink-0">
+            <div class="flex items-center gap-2 mr-6 text-black shrink-0 font-extrabold uppercase text-sm tracking-wider">
+                <span class="flex h-2.5 w-2.5 relative">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-600 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-600"></span>
+                </span>
+                JOLIET LIVE PROMOS:
+            </div>
+            <div class="marquee-container flex-grow overflow-hidden font-mono tracking-wider text-black text-sm">
+                <div class="marquee-content whitespace-nowrap inline-block" id="promo-ticker">
+                    🔥 40% OFF ALL CRESCO CONCENTRATES AND VAPES! — 50% OFF OZONE POPCORN OUNCES ($110/28G)! — 60% OFF SUMMERTIME CHI SPECIALS INCLUDING AERIZ HASH DROPS FOR $10! — MIX & MATCH PAUL BUNYAN FLOWER 3 FOR $45! —
+                </div>
+            </div>
+            <div class="ml-6 px-3 py-1 bg-black text-[#00E676] text-xs rounded-lg tracking-widest uppercase font-black shrink-0 shadow-lg">
+                JOIN THE LOYALTY CLUB
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- CONTROL PANEL / DRAWER FOR REAL-TIME MENU EDITS (Slides in from Left) -->
+    <div id="settings-panel" class="fixed inset-y-0 left-0 w-[480px] bg-slate-950/98 border-r border-slate-800 shadow-2xl z-50 transform -translate-x-full transition-transform duration-300 ease-out flex flex-col hidden">
+        
+        <!-- Panel Header -->
+        <div class="p-6 border-b border-slate-800 bg-slate-900/50 flex justify-between items-center bg-slate-950">
+            <div class="flex items-center gap-2">
+                <i data-lucide="cog" class="w-6 h-6 text-[#00E676]"></i>
+                <div>
+                    <h2 class="font-bold text-white text-lg">Joliet Menu Manager</h2>
+                    <p class="text-xs text-slate-400">Manage items across all 3 screen layouts</p>
+                </div>
+            </div>
+            <button onclick="toggleSettings()" class="text-slate-400 hover:text-white p-2 rounded-lg bg-slate-800 hover:bg-slate-700">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Panel Body (Scrollable) -->
+        <div class="flex-grow overflow-y-auto p-6 space-y-6">
+            
+            <!-- Quick Options -->
+            <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-3">
+                <h3 class="text-xs font-bold text-[#00E676] uppercase tracking-wider">Display Settings</h3>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Promo Ticker Text</label>
+                    <textarea id="ticker-input" class="w-full bg-slate-950 border border-slate-800 text-white rounded p-2 text-sm focus:border-[#00E676] outline-none" rows="2" placeholder="Ticker promotional text..."></textarea>
+                    <button onclick="updateTicker()" class="mt-2 w-full py-2 bg-[#00E676] text-black font-bold text-xs rounded hover:bg-[#00c564] transition-colors">
+                        Update Announcement Ticker
+                    </button>
+                </div>
+            </div>
+
+            <!-- Add/Edit Item Form -->
+            <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-4">
+                <h3 class="text-xs font-bold text-[#00E676] uppercase tracking-wider" id="form-title">Add New Menu Item</h3>
+                
+                <input type="hidden" id="edit-index" value="-1">
+
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Target Category / Product Group</label>
+                    <select id="item-category" class="w-full bg-slate-950 border border-slate-800 text-white rounded p-2 text-sm focus:border-[#00E676] outline-none">
+                        <option value="flower">Flower (Loose & Popcorn)</option>
+                        <option value="prerolls">Pre-Rolls & Joints</option>
+                        <option value="edibles">Edibles & Chews</option>
+                        <option value="vapes">Vape Cartridges & Disposables</option>
+                        <option value="concentrates">Wax & Concentrates</option>
+                        <option value="tinctures">Tinctures & Drops</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Item Name</label>
+                        <input type="text" id="item-name" class="w-full bg-slate-950 border border-slate-800 text-white rounded p-2 text-sm focus:border-[#00E676] outline-none" placeholder="e.g. Hella Coco">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Sublabel/Strain Type</label>
+                        <select id="item-strain-type" class="w-full bg-slate-950 border border-slate-800 text-white rounded p-2 text-sm focus:border-[#00E676] outline-none">
+                            <option value="">None</option>
+                            <option value="S">Sativa (S)</option>
+                            <option value="I">Indica (I)</option>
+                            <option value="H">Hybrid (H)</option>
+                            <option value="CBD">CBD Focus</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">THC / CBD %</label>
+                        <input type="text" id="item-potency" class="w-full bg-slate-950 border border-slate-800 text-white rounded p-2 text-sm focus:border-[#00E676] outline-none" placeholder="e.g. 28% THC">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Display Pre-Tax Price</label>
+                        <input type="text" id="item-price" class="w-full bg-slate-950 border border-slate-800 text-white rounded p-2 text-sm focus:border-[#00E676] outline-none" placeholder="e.g. $35.00">
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-4 py-1">
+                    <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                        <input type="checkbox" id="item-featured" class="accent-[#00E676]">
+                        <span>Highlight as ★ Featured Item</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                        <input type="checkbox" id="item-out-of-stock" class="accent-red-500">
+                        <span class="text-red-400">Out of stock</span>
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-2">
+                    <button id="cancel-edit-btn" onclick="clearForm()" class="hidden py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded transition-colors">
+                        Cancel Edit
+                    </button>
+                    <button onclick="saveItem()" class="col-span-1 py-2 bg-emerald-500 text-black font-extrabold text-xs rounded hover:bg-emerald-400 transition-colors flex items-center justify-center gap-1">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span id="save-btn-text">Add Item</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Current Item Manager & List -->
+            <div class="space-y-3">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-xs font-bold text-[#00E676] uppercase tracking-wider">Active Joliet Menu Items</h3>
+                    <button onclick="resetToDefaults()" class="text-rose-400 hover:text-rose-300 text-[10px] font-bold uppercase tracking-wider">
+                        Reset Defaults
+                    </button>
+                </div>
+                
+                <div id="manager-list" class="space-y-2 max-h-[400px] overflow-y-auto pr-1">
+                    <!-- Configured items generated here -->
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Panel Footer -->
+        <div class="p-6 border-t border-slate-800 bg-slate-900/50 text-xs text-slate-500 space-y-2">
+            <p>💡 Tip: Use this sidebar on a secondary display/tablet, or press <strong>[C]</strong> to quickly hide/show this panel.</p>
+            <p class="text-[10px] text-center">Bisalina TV Menu App • Joliet Live Environment</p>
+        </div>
+    </div>
+
+    <script>
+        // Curated set of products categorised for all screens
+        const DEFAULT_ITEMS = [
+            // FLOWER
+            { id: 1, category: "flower", name: "Hella Coco Mixed Buds (Paul Bunyan)", strainType: "H", potency: "28.01% THC | 3.5g", price: "$35.00", featured: true, outOfStock: false },
+            { id: 2, category: "flower", name: "Morning Star Mixed Buds (Paul Bunyan)", strainType: "H", potency: "28.55% THC | 3.5g", price: "$35.00", featured: false, outOfStock: false },
+            { id: 3, category: "flower", name: "Romulan Premium Flower (Aeriz)", strainType: "I", potency: "28.38% THC | 3.5g", price: "$24.00", featured: true, outOfStock: false },
+            { id: 4, category: "flower", name: "Hashburger Popcorn Bulk (Ozone)", strainType: "H", potency: "36.29% THC | 28g", price: "$110.00", featured: true, outOfStock: false },
+            { id: 5, category: "flower", name: "Spicy Dunker Popcorn (Revolution)", strainType: "H", potency: "19.73% THC | 14g", price: "$60.00", featured: false, outOfStock: false },
+            { id: 6, category: "flower", name: "Lost Samurai Buds (Dolla Treez)", strainType: "S", potency: "21.50% THC | 3.5g", price: "$21.00", featured: false, outOfStock: false },
+
+            // PRE-ROLLS
+            { id: 7, category: "prerolls", name: "Bananacane Pre-Roll (Triple Seven)", strainType: "H", potency: "25.06% THC | 1g", price: "$5.00", featured: true, outOfStock: false },
+            { id: 8, category: "prerolls", name: "Hella Jelly Pre-Roll (UpNorth)", strainType: "S", potency: "27.56% THC | 1g", price: "$20.00", featured: false, outOfStock: false },
+            { id: 9, category: "prerolls", name: "Peking Duck Single (Seed & Strain)", strainType: "I", potency: "26.11% THC | 1g", price: "$6.00", featured: false, outOfStock: false },
+
+            // EDIBLES
+            { id: 10, category: "edibles", name: "Tangerine Hash Drops (Aeriz)", strainType: "H", potency: "100mg THC | 20pk", price: "$10.00", featured: true, outOfStock: false },
+            { id: 11, category: "edibles", name: "Lychee Hash Drops (Aeriz)", strainType: "H", potency: "100mg THC | 20pk", price: "$10.00", featured: false, outOfStock: false },
+
+            // VAPES
+            { id: 12, category: "vapes", name: "GMO Disposable Vape (High Supply)", strainType: "I", potency: "96.02% THC | 2g", price: "$54.00", featured: true, outOfStock: false },
+            { id: 13, category: "vapes", name: "Grand Daddy Purp Vape (High Supply)", strainType: "I", potency: "90.17% THC | 2g", price: "$54.00", featured: false, outOfStock: false },
+            { id: 14, category: "vapes", name: "Super Sour Diesel Vape (High Supply)", strainType: "S", potency: "95.98% THC | 2g", price: "$54.00", featured: false, outOfStock: false },
+
+            // CONCENTRATES
+            { id: 15, category: "concentrates", name: "Lemon Bean Live Budder (Cresco)", strainType: "H", potency: "89.53% THC | 2g", price: "$60.00", featured: true, outOfStock: false },
+            { id: 16, category: "concentrates", name: "Blueberry Space Cake Wax (Cresco)", strainType: "I", potency: "93.04% THC | 2g", price: "$60.00", featured: false, outOfStock: false },
+            { id: 17, category: "concentrates", name: "Ice Cream Cake Sugar Wax (Cresco)", strainType: "I", potency: "94.07% THC | 2g", price: "$54.00", featured: false, outOfStock: false },
+
+            // TINCTURES & CAPSULES
+            { id: 18, category: "tinctures", name: "Relief 1:1 Capsules (Remedi)", strainType: "CBD", potency: "50mg THC : 50mg CBD | 20pk", price: "$12.00", featured: false, outOfStock: false },
+            { id: 19, category: "tinctures", name: "Comfort 10:1 Sativa Drops (Aventis)", strainType: "S", potency: "100mg total | 30ml", price: "$18.00", featured: true, outOfStock: false }
+        ];
+
+        // tax structure config (Excise + Sales + Local)
+        // Grouped for proper math based on categories
+        const TAX_TIERS = {
+            flower: { excise: 0.10, sales: 0.0625, local: 0.0575 },
+            prerolls: { excise: 0.10, sales: 0.0625, local: 0.0575 },
+            edibles: { excise: 0.20, sales: 0.0625, local: 0.0575 },
+            vapes: { excise: 0.25, sales: 0.0625, local: 0.0575 },
+            concentrates: { excise: 0.25, sales: 0.0625, local: 0.0575 },
+            tinctures: { excise: 0.20, sales: 0.0625, local: 0.0575 }
+        };
+
+        // Screen configuration details
+        let currentScreenMode = "all"; // 'all', 'flower', 'concentrates'
+
+        let menuItems = [...DEFAULT_ITEMS];
+        let defaultTickerText = "🔥 40% OFF ALL CRESCO CONCENTRATES AND VAPES! — 50% OFF OZONE POPCORN OUNCES ($110/28G)! — 60% OFF SUMMERTIME CHI SPECIALS INCLUDING AERIZ HASH DROPS FOR $10! — MIX & MATCH PAUL BUNYAN FLOWER 3 FOR $45! —";
+        let cart = [];
+
+        // Initial setup
+        window.onload = function() {
+            // Read URL screen parameter if present (e.g. ?screen=flower or ?screen=concentrates)
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlScreen = urlParams.get('screen');
+            if (urlScreen && ['all', 'flower', 'concentrates'].includes(urlScreen.toLowerCase())) {
+                currentScreenMode = urlScreen.toLowerCase();
+            }
+
+            const cachedItems = localStorage.getItem('dispensary_menu_items_multi');
+            const cachedTicker = localStorage.getItem('dispensary_menu_ticker');
+            
+            if (cachedItems) {
+                menuItems = JSON.parse(cachedItems);
+            }
+            if (cachedTicker) {
+                defaultTickerText = cachedTicker;
+            }
+
+            // Sync selectors & inputs
+            document.getElementById('screen-selector').value = currentScreenMode;
+            document.getElementById('ticker-input').value = defaultTickerText;
+
+            // Run system services
+            updateTime();
+            setInterval(updateTime, 1000);
+            renderMenu();
+            renderManagerList();
+            updateCartUI();
+            adjustLayoutScaling();
+            window.addEventListener('resize', adjustLayoutScaling);
+
+            // Listen for 'C' keystroke to toggle budtender control panel
+            document.addEventListener('keydown', function(event) {
+                if (event.key === 'c' || event.key === 'C') {
+                    if (document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') {
+                        toggleSettings();
+                    }
+                }
+            });
+
+            // Initialize Icons
+            lucide.createIcons();
+        };
+
+        // Screen matrix change handler
+        function changeScreenMode(mode) {
+            currentScreenMode = mode;
+            // Update URL without reloading to preserve state & allow bookmarking
+            const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname + '?screen=' + mode;
+            window.history.pushState({path:newUrl}, '', newUrl);
+            
+            renderMenu();
+        }
+
+        // Parse price and calculate tax dynamically
+        function getPricesForDisplay(priceStr, categoryKey) {
+            const numMatch = priceStr.match(/(\d+\.?\d*)/);
+            if (!numMatch) {
+                return { preTax: priceStr, afterTax: "" };
+            }
+
+            const preTaxVal = parseFloat(numMatch[1]);
+            const tiers = TAX_TIERS[categoryKey] || { excise: 0.10, sales: 0.0625, local: 0.0575 };
+            const totalTaxRate = tiers.excise + tiers.sales + tiers.local;
+            const afterTaxVal = (preTaxVal * (1 + totalTaxRate)).toFixed(2);
+
+            return {
+                preTax: `$${preTaxVal.toFixed(2)}`,
+                afterTax: `$${afterTaxVal}`
+            };
+        }
+
+        // Cart Actions
+        function addToCart(itemId) {
+            const item = menuItems.find(i => i.id === itemId);
+            if (!item || item.outOfStock) return;
+
+            const existingCartItem = cart.find(c => c.item.id === itemId);
+            if (existingCartItem) {
+                existingCartItem.quantity += 1;
+            } else {
+                cart.push({ item: item, quantity: 1 });
+            }
+
+            const cartSidebar = document.getElementById('cart-sidebar');
+            if (cartSidebar.classList.contains('hidden')) {
+                toggleCart();
+            }
+
+            updateCartUI();
+        }
+
+        function updateCartQuantity(itemId, adjustment) {
+            const cartItemIndex = cart.findIndex(c => c.item.id === itemId);
+            if (cartItemIndex === -1) return;
+
+            cart[cartItemIndex].quantity += adjustment;
+            if (cart[cartItemIndex].quantity <= 0) {
+                cart.splice(cartItemIndex, 1);
+            }
+
+            updateCartUI();
+        }
+
+        function clearCart() {
+            cart = [];
+            updateCartUI();
+        }
+
+        // UI rendering for the cart summary logic
+        function updateCartUI() {
+            const countBadge = document.getElementById('cart-count-badge');
+            const emptyView = document.getElementById('empty-cart-view');
+            const listView = document.getElementById('cart-items-list');
+            const summaryView = document.getElementById('cart-summary-calculations');
+
+            const totalUnits = cart.reduce((acc, curr) => acc + curr.quantity, 0);
+            countBadge.innerText = totalUnits;
+
+            if (cart.length === 0) {
+                emptyView.classList.remove('hidden');
+                listView.classList.add('hidden');
+                summaryView.classList.add('hidden');
+                return;
+            }
+
+            emptyView.classList.add('hidden');
+            listView.classList.remove('hidden');
+            summaryView.classList.remove('hidden');
+
+            listView.innerHTML = '';
+            let subtotal = 0;
+            let totalExciseTax = 0;
+            let totalSalesTax = 0;
+            let totalLocalTax = 0;
+
+            cart.forEach(cartItem => {
+                const item = cartItem.item;
+                const qty = cartItem.quantity;
+
+                const priceMatch = item.price.match(/(\d+\.?\d*)/);
+                const itemPreTaxPrice = priceMatch ? parseFloat(priceMatch[1]) : 0;
+                const itemPreTaxSubtotal = itemPreTaxPrice * qty;
+                subtotal += itemPreTaxSubtotal;
+
+                const tiers = TAX_TIERS[item.category] || { excise: 0.10, sales: 0.0625, local: 0.0575 };
+                totalExciseTax += itemPreTaxSubtotal * tiers.excise;
+                totalSalesTax += itemPreTaxSubtotal * tiers.sales;
+                totalLocalTax += itemPreTaxSubtotal * tiers.local;
+
+                const itemPrices = getPricesForDisplay(item.price, item.category);
+                const rowHtml = `
+                    <div class="flex items-center justify-between bg-slate-900 border border-slate-800 p-2.5 rounded-lg">
+                        <div class="truncate mr-2 max-w-[60%]">
+                            <span class="text-xs font-bold text-[#00E676] mr-1">x${qty}</span>
+                            <span class="text-white text-xs font-bold font-sans">${item.name}</span>
+                            <div class="text-[10px] text-slate-400 font-mono mt-0.5">
+                                Unit: ${itemPrices.preTax} Pre-Tax | ${itemPrices.afterTax} OTD
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="flex items-center bg-slate-950 border border-slate-800 rounded">
+                                <button onclick="updateCartQuantity(${item.id}, -1)" class="px-2 py-0.5 text-slate-400 hover:text-white font-bold cursor-pointer">-</button>
+                                <span class="px-2 text-white font-mono text-xs font-bold">${qty}</span>
+                                <button onclick="updateCartQuantity(${item.id}, 1)" class="px-2 py-0.5 text-slate-400 hover:text-white font-bold cursor-pointer">+</button>
+                            </div>
+                            <span class="text-xs font-bold font-mono text-white w-14 text-right">
+                                $${itemPreTaxSubtotal.toFixed(2)}
+                            </span>
+                        </div>
+                    </div>
+                `;
+                listView.innerHTML += rowHtml;
+            });
+
+            const grandTotal = subtotal + totalExciseTax + totalSalesTax + totalLocalTax;
+
+            document.getElementById('summary-subtotal').innerText = `$${subtotal.toFixed(2)}`;
+            document.getElementById('summary-tax-excise').innerText = `$${totalExciseTax.toFixed(2)}`;
+            document.getElementById('summary-tax-sales').innerText = `$${totalSalesTax.toFixed(2)}`;
+            document.getElementById('summary-tax-local').innerText = `$${totalLocalTax.toFixed(2)}`;
+            document.getElementById('summary-grand-total').innerText = `$${grandTotal.toFixed(2)}`;
+        }
+
+        // Real-time aspect ratio fitting (1920x1080 scaling)
+        function adjustLayoutScaling() {
+            const container = document.getElementById('tv-canvas');
+            const windowWidth = window.innerWidth;
+            const windowHeight = window.innerHeight;
+
+            const scaleX = windowWidth / 1920;
+            const scaleY = windowHeight / 1080;
+            
+            const scale = Math.min(scaleX, scaleY);
+            container.style.transform = `scale(${scale})`;
+        }
+
+        // Live Clock Tick
+        function updateTime() {
+            const now = new Date();
+            
+            let hours = now.getHours();
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12;
+            hours = hours ? hours : 12;
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const timeString = `${hours}:${minutes}`;
+            
+            const options = { weekday: 'long', month: 'long', day: 'numeric' };
+            const dateString = now.toLocaleDateString('en-US', options).toUpperCase();
+
+            document.getElementById('live-time').innerHTML = `${timeString} <span class="text-xs font-normal text-[#00E676] uppercase ml-1 animate-pulse">${ampm}</span>`;
+            document.getElementById('live-date').innerText = dateString;
+        }
+
+        // Render live TV elements
+        function renderMenu() {
+            const gridContainer = document.getElementById('menu-columns');
+            gridContainer.innerHTML = '';
+
+            const headerTitle = document.getElementById('tv-header-title');
+            const displayBadge = document.getElementById('filter-display-badge');
+
+            // Set up Screen Layout Structures based on Mode
+            let columnsToRender = [];
+
+            if (currentScreenMode === "all") {
+                headerTitle.innerText = "Joliet Best Sellers Menu";
+                displayBadge.innerHTML = "FILTERED BY: <strong>ALL PRODUCTS & OFFERS</strong>";
+                
+                columnsToRender = [
+                    {
+                        title: "Flower (3.5g / 28g)",
+                        items: menuItems.filter(item => item.category === "flower" && !item.outOfStock)
+                    },
+                    {
+                        title: "Edibles & Pre-Rolls",
+                        items: menuItems.filter(item => (item.category === "edibles" || item.category === "prerolls") && !item.outOfStock)
+                    },
+                    {
+                        title: "Vapes & Concentrates",
+                        items: menuItems.filter(item => (item.category === "vapes" || item.category === "concentrates" || item.category === "tinctures") && !item.outOfStock)
+                    }
+                ];
+            } 
+            else if (currentScreenMode === "flower") {
+                headerTitle.innerText = "Premium Flower & Pre-Rolls Menu";
+                displayBadge.innerHTML = "FILTERED BY: <strong>INDICA, SATIVA, HYBRIDS & JOINTS</strong>";
+
+                columnsToRender = [
+                    {
+                        title: "Indica & Hybrid Flower",
+                        items: menuItems.filter(item => item.category === "flower" && (item.strainType === "I" || item.strainType === "H") && !item.outOfStock)
+                    },
+                    {
+                        title: "Sativa Flower",
+                        items: menuItems.filter(item => item.category === "flower" && (item.strainType === "S" || item.strainType === "") && !item.outOfStock)
+                    },
+                    {
+                        title: "Premium Pre-Rolls & Joints",
+                        items: menuItems.filter(item => item.category === "prerolls" && !item.outOfStock)
+                    }
+                ];
+            } 
+            else if (currentScreenMode === "concentrates") {
+                headerTitle.innerText = "Vapes, Concentrates & Tinctures";
+                displayBadge.innerHTML = "FILTERED BY: <strong>CARTRIDGES, WAX, DROPS & POTENCY</strong>";
+
+                columnsToRender = [
+                    {
+                        title: "Cartridges & Disposables",
+                        items: menuItems.filter(item => item.category === "vapes" && !item.outOfStock)
+                    },
+                    {
+                        title: "Premium Concentrates",
+                        items: menuItems.filter(item => item.category === "concentrates" && !item.outOfStock)
+                    },
+                    {
+                        title: "Tinctures, Capsules & Drops",
+                        items: menuItems.filter(item => (item.category === "tinctures" || item.category === "edibles") && !item.outOfStock)
+                    }
+                ];
+            }
+
+            // Render output columns to matrix
+            columnsToRender.forEach(col => {
+                const colHtml = `
+                    <div class="category-card flex flex-col h-full justify-between">
+                        <div>
+                            <div class="category-header flex justify-between items-center text-xl font-black text-[#00E676] uppercase border-b border-slate-800 pb-3 mb-4 tracking-wider glow-green">
+                                <span>${col.title}</span>
+                                <span class="text-xs font-mono font-normal tracking-normal text-slate-500 bg-slate-900 border border-slate-800 px-2 py-0.5 rounded-full">
+                                    ${col.items.length} items
+                                </span>
+                            </div>
+                            <ul class="item-list flex flex-col gap-3">
+                                ${col.items.map(item => {
+                                    const computedPrices = getPricesForDisplay(item.price, item.category);
+                                    return `
+                                    <li onclick="addToCart(${item.id})" class="menu-item flex flex-col bg-slate-950/40 p-2.5 rounded-lg border border-slate-900/50 hover:border-[#00E676]/40 hover:bg-slate-900/40 transition-all cursor-pointer relative group">
+                                        
+                                        <!-- Add to order hover tooltip banner -->
+                                        <div class="absolute inset-0 bg-slate-900/95 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-lg flex items-center justify-center gap-2 z-10 border border-[#00E676]/30">
+                                            <i data-lucide="plus-circle" class="w-5 h-5 text-[#00E676]"></i>
+                                            <span class="text-xs font-bold uppercase tracking-wider text-[#00E676]">Add to live order ticket</span>
+                                        </div>
+
+                                        <!-- Upper name & price line -->
+                                        <div class="flex justify-between items-baseline">
+                                            <span class="item-name text-lg font-bold flex items-center gap-1.5 truncate max-w-[65%] ${item.featured ? 'text-[#ffb300] glow-gold' : 'text-slate-100'}" title="${item.name}">
+                                                ${item.featured ? '★ ' : ''}${item.name}
+                                            </span>
+                                            <span class="item-dots"></span>
+                                            
+                                            <div class="flex flex-col items-end shrink-0">
+                                                <!-- Pre Tax Base -->
+                                                <span class="item-price text-sm font-semibold text-slate-400">
+                                                    $${parseFloat(item.price.replace(/[^0-9.]/g, '')).toFixed(2)} <span class="text-[9px] text-slate-500">pre-tax</span>
+                                                </span>
+                                                <!-- Out the door calculated total -->
+                                                ${computedPrices.afterTax ? `
+                                                    <span class="text-sm font-black text-[#00E676]">
+                                                        ${computedPrices.afterTax} <span class="text-[9px] text-[#00E676]/70 uppercase">OTD</span>
+                                                    </span>
+                                                ` : ''}
+                                            </div>
+                                        </div>
+
+                                        <!-- Subtitle badges (Strain type & potency) -->
+                                        <div class="flex items-center gap-2 mt-1.5 text-xs">
+                                            ${item.strainType ? `
+                                                <span class="px-2 py-0.5 rounded font-black tracking-wider text-[10px] ${getStrainBadgeClass(item.strainType)}">
+                                                    ${getStrainLabel(item.strainType)}
+                                                </span>
+                                            ` : ''}
+                                            ${item.potency ? `
+                                                <span class="text-slate-400 font-mono font-medium text-[10px] bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+                                                    ${item.potency}
+                                                </span>
+                                            ` : ''}
+                                            ${item.featured ? `
+                                                <span class="text-[#ffb300] font-bold text-[9px] uppercase tracking-wider bg-[#ffb300]/10 px-1.5 py-0.5 rounded border border-[#ffb300]/20 animate-pulse">
+                                                    Popular Deal
+                                                </span>
+                                            ` : ''}
+                                        </div>
+                                    </li>
+                                    `;
+                                }).join('')}
+                            </ul>
+                        </div>
+                        
+                        <!-- Mini visual guide anchor footer of card -->
+                        <div class="text-[10px] text-slate-500 font-mono tracking-wider pt-3 border-t border-slate-900/60 mt-3 flex justify-between items-center">
+                            <span>BISA LINA LIVE INVENTORY</span>
+                            <span>JOLIET BEST SELLERS</span>
+                        </div>
+                    </div>
+                `;
+                gridContainer.innerHTML += colHtml;
+            });
+
+            // Sync Promo Ticker text
+            document.getElementById('promo-ticker').innerText = `${defaultTickerText} — `.repeat(3);
+            lucide.createIcons();
+        }
+
+        // Return css class for S, I, H, CBD badges
+        function getStrainBadgeClass(type) {
+            switch(type) {
+                case 'S': return 'tag-sativa';
+                case 'I': return 'tag-indica';
+                case 'H': return 'tag-hybrid';
+                case 'CBD': return 'tag-cbd';
+                default: return 'bg-slate-800 text-slate-400';
+            }
+        }
+
+        // Return strain full text label
+        function getStrainLabel(type) {
+            switch(type) {
+                case 'S': return 'SATIVA';
+                case 'I': return 'INDICA';
+                case 'H': return 'HYBRID';
+                case 'CBD': return 'CBD';
+                default: return type;
+            }
+        }
+
+        // Render Budtender Side panel active list
+        function renderManagerList() {
+            const listContainer = document.getElementById('manager-list');
+            listContainer.innerHTML = '';
+
+            menuItems.forEach((item, idx) => {
+                const activeClasses = item.outOfStock ? 'border-rose-950/50 bg-rose-950/10' : 'border-slate-800 bg-slate-950';
+
+                const html = `
+                    <div class="p-3 border rounded-xl flex items-center justify-between ${activeClasses} group hover:border-slate-700 transition-colors">
+                        <div class="truncate mr-2">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs font-mono px-1.5 py-0.5 bg-slate-900 text-slate-400 border border-slate-800 rounded">
+                                    ${item.category.toUpperCase()}
+                                </span>
+                                ${item.strainType ? `<span class="text-[10px] font-bold text-slate-300">(${item.strainType})</span>` : ''}
+                                ${item.featured ? `<span class="text-amber-500 text-xs">★</span>` : ''}
+                                ${item.outOfStock ? `<span class="text-rose-500 text-[10px] font-bold ml-1">OUT</span>` : ''}
+                            </div>
+                            <div class="font-bold text-sm text-white mt-1 truncate">${item.name}</div>
+                            <div class="text-xs text-slate-400 font-mono">${item.potency || 'No Potency'} | ${item.price} pre-tax</div>
+                        </div>
+
+                        <div class="flex items-center gap-1 shrink-0 opacity-80 group-hover:opacity-100 transition-opacity">
+                            <button onclick="editItem(${idx})" class="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded cursor-pointer" title="Edit Item">
+                                <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="deleteItem(${idx})" class="p-1.5 bg-rose-950/60 hover:bg-rose-900 text-rose-300 rounded cursor-pointer" title="Delete Item">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                listContainer.innerHTML += html;
+            });
+
+            lucide.createIcons();
+        }
+
+        // Toggle visibility of the controls drawer
+        function toggleSettings() {
+            const panel = document.getElementById('settings-panel');
+            if (panel.classList.contains('hidden')) {
+                panel.classList.remove('hidden');
+                setTimeout(() => {
+                    panel.classList.remove('-translate-x-full');
+                }, 10);
+            } else {
+                panel.classList.add('-translate-x-full');
+                setTimeout(() => {
+                    panel.classList.add('hidden');
+                }, 300);
+            }
+        }
+
+        // Toggle cart panel
+        function toggleCart() {
+            const cartPanel = document.getElementById('cart-sidebar');
+            if (cartPanel.classList.contains('hidden')) {
+                cartPanel.classList.remove('hidden');
+            } else {
+                cartPanel.classList.add('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        // Save promotional ticker text update
+        function updateTicker() {
+            const text = document.getElementById('ticker-input').value.trim();
+            if (text) {
+                defaultTickerText = text;
+                localStorage.setItem('dispensary_menu_ticker', text);
+                renderMenu();
+            }
+        }
+
+        // Save new item or edited existing item
+        function saveItem() {
+            const cat = document.getElementById('item-category').value;
+            const name = document.getElementById('item-name').value.trim();
+            const strainType = document.getElementById('item-strain-type').value;
+            const potency = document.getElementById('item-potency').value.trim();
+            const price = document.getElementById('item-price').value.trim();
+            const featured = document.getElementById('item-featured').checked;
+            const outOfStock = document.getElementById('item-out-of-stock').checked;
+            const editIndex = parseInt(document.getElementById('edit-index').value);
+
+            if (!name || !price) {
+                const btnText = document.getElementById('save-btn-text');
+                btnText.textContent = "Please fill out Name & Price!";
+                setTimeout(() => {
+                    btnText.textContent = editIndex >= 0 ? "Save Changes" : "Add Item";
+                }, 2000);
+                return;
+            }
+
+            if (editIndex >= 0) {
+                menuItems[editIndex] = {
+                    ...menuItems[editIndex],
+                    category: cat,
+                    name: name,
+                    strainType: strainType,
+                    potency: potency,
+                    price: price,
+                    featured: featured,
+                    outOfStock: outOfStock
+                };
+            } else {
+                const newItem = {
+                    id: Date.now(),
+                    category: cat,
+                    name: name,
+                    strainType: strainType,
+                    potency: potency,
+                    price: price,
+                    featured: featured,
+                    outOfStock: outOfStock
+                };
+                menuItems.push(newItem);
+            }
+
+            localStorage.setItem('dispensary_menu_items_multi', JSON.stringify(menuItems));
+
+            clearForm();
+            renderMenu();
+            renderManagerList();
+        }
+
+        // Load item data into the editor form
+        function editItem(index) {
+            const item = menuItems[index];
+            document.getElementById('edit-index').value = index;
+            document.getElementById('item-category').value = item.category;
+            document.getElementById('item-name').value = item.name;
+            document.getElementById('item-strain-type').value = item.strainType;
+            document.getElementById('item-potency').value = item.potency;
+            document.getElementById('item-price').value = item.price;
+            document.getElementById('item-featured').checked = item.featured;
+            document.getElementById('item-out-of-stock').checked = item.outOfStock;
+
+            document.getElementById('form-title').innerText = "Edit Menu Item";
+            document.getElementById('save-btn-text').innerText = "Save Changes";
+            document.getElementById('cancel-edit-btn').classList.remove('hidden');
+        }
+
+        // Cancel the current edit
+        function clearForm() {
+            document.getElementById('edit-index').value = "-1";
+            document.getElementById('item-category').value = "flower";
+            document.getElementById('item-name').value = "";
+            document.getElementById('item-strain-type').value = "";
+            document.getElementById('item-potency').value = "";
+            document.getElementById('item-price').value = "";
+            document.getElementById('item-featured').checked = false;
+            document.getElementById('item-out-of-stock').checked = false;
+
+            document.getElementById('form-title').innerText = "Add New Menu Item";
+            document.getElementById('save-btn-text').innerText = "Add Item";
+            document.getElementById('cancel-edit-btn').classList.add('hidden');
+        }
+
+        // Delete item from list
+        function deleteItem(index) {
+            const deletedItem = menuItems[index];
+            cart = cart.filter(c => c.item.id !== deletedItem.id);
+
+            menuItems.splice(index, 1);
+            localStorage.setItem('dispensary_menu_items_multi', JSON.stringify(menuItems));
+            
+            const currentEditIdx = parseInt(document.getElementById('edit-index').value);
+            if (currentEditIdx === index) {
+                clearForm();
+            }
+
+            renderMenu();
+            renderManagerList();
+            updateCartUI();
+        }
+
+        // Force revert back to default items array
+        function resetToDefaults() {
+            if (confirm("Reset current menu items back to Joliet demonstration list?")) {
+                menuItems = [...DEFAULT_ITEMS];
+                defaultTickerText = "🔥 40% OFF ALL CRESCO CONCENTRATES AND VAPES! — 50% OFF OZONE POPCORN OUNCES ($110/28G)! — 60% OFF SUMMERTIME CHI SPECIALS INCLUDING AERIZ HASH DROPS FOR $10! — MIX & MATCH PAUL BUNYAN FLOWER 3 FOR $45! —";
+                document.getElementById('ticker-input').value = defaultTickerText;
+                
+                localStorage.removeItem('dispensary_menu_items_multi');
+                localStorage.removeItem('dispensary_menu_ticker');
+                
+                clearForm();
+                renderMenu();
+                renderManagerList();
+                clearCart();
+            }
+        }
+    </script>
+</body>
+</html>
